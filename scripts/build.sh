@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the t480-fingerprint package into dist/. Run it on the Debian release
-# you are targeting (the CI workflow does this inside Debian containers).
+# Build the t480-fingerprint package into dist/. Run it on Debian 13 or
+# Parrot 7 (the CI workflow does this inside a Debian 13 container).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -13,9 +13,8 @@ SRC="$WORK/t480-fingerprint"
 OPEN_FPRINTD_COMMIT=b7073730bccca36e84484e3fcb4f8253ea038d07
 PYTHON_VALIDITY_COMMIT=a6bbc21dce7b8b3c3cd92378a0b2579a2fb45920
 
-# Version suffix, for example "deb13" on Debian 13.
-. /etc/os-release
-SUITE=${SUITE_TAG:-deb${VERSION_ID%%.*}}
+# The CI workflow sets this from the tag entered when it is run by hand.
+VERSION=${VERSION:-1.0.0}
 
 # fetch_source <upstream repo> <commit>
 fetch_source() {
@@ -56,7 +55,7 @@ install -Dm644 "$WORK/orig/usr/share/doc/fprintd/copyright" \
     "$SRC/prebuilt/usr/share/doc/t480-fingerprint/fprintd.copyright"
 
 cp -r "$ROOT/packaging/debian" "$SRC/debian"
-sed -i "s/@SUITE@/$SUITE/" "$SRC/debian/changelog"
+sed -i "s/@VERSION@/$VERSION/" "$SRC/debian/changelog"
 (cd "$SRC" && dpkg-buildpackage -us -uc -b)
 
 rm -rf "$ROOT/dist"

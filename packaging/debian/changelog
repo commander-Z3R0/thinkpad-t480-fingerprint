@@ -1,4 +1,4 @@
-t480-fingerprint (1.0.0~@SUITE@) unstable; urgency=medium
+t480-fingerprint (@VERSION@) unstable; urgency=medium
 
   * Single package with the sensor driver, D-Bus service, command line tools
     and PAM module.

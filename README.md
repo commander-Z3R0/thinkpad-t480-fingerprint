@@ -1,4 +1,4 @@
-# ThinkPad T480 fingerprint reader package for Parrot OS
+# ThinkPad T480 fingerprint reader package for Debian 13 and Parrot 7
 
 Builds one Debian package, `t480-fingerprint`, for the Synaptics Metallica MIS
 reader (`06cb:009a`) with GitHub Actions. The stock `fprintd` does not support
@@ -14,17 +14,19 @@ It never changes the PAM configuration.
 
 ## Build
 
-Push the repository to GitHub. The workflow runs on every push to `main` or
-`master` and produces two artifacts:
+Supported systems: Debian 13 and Parrot 7, on amd64.
 
-| Artifact | Use on | `/etc/debian_version` |
-|---|---|---|
-| `t480-fingerprint-deb13` | Parrot 7 | `13.x` |
-| `t480-fingerprint-deb12` | Parrot 6 | `12.x` |
+Every push to `main` or `master` builds the package and tests its installation
+and removal, without publishing it. Changes that only touch Markdown files do
+not trigger a build.
 
-Pushing a tag such as `v1.0.0` also publishes a GitHub release.
+To publish a release, open **Actions > Build Debian package > Run workflow** and
+enter the tag, for example `1.2.0`. The workflow creates the tag `v1.2.0` and
+the release. Use a higher number each time so that `apt` sees an upgrade.
 
 ## Install
+
+Download the `.deb` from the latest release, then run:
 
 ```bash
 sudo apt install ./t480-fingerprint_*.deb
