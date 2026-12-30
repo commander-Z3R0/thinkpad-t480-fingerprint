@@ -130,3 +130,4 @@ firmware helper is GPL-3+) and GPL-2+ for open-fprintd.
 # thinkpad-t480-fingerprint
 # thinkpad-t480-fingerprint
 # thinkpad-t480-fingerprint
+# thinkpad-t480-fingerprint
