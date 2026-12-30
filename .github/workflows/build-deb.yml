@@ -64,11 +64,13 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential ca-certificates debhelper dh-python git \
-            libpam-fprintd python3 python3-cryptography python3-pytest \
-            python3-usb python3-yaml
+            libpam-fprintd python3 python3-cryptography python3-dbus python3-gi \
+            python3-pytest python3-usb python3-yaml
 
       - name: Check out the repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build the package
         run: bash scripts/build.sh
@@ -77,7 +79,7 @@ jobs:
         run: bash tests/install-test.sh
 
       - name: Upload the package
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: t480-fingerprint
           path: dist/
@@ -93,7 +95,7 @@ jobs:
       contents: write
     steps:
       - name: Download the package
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: t480-fingerprint
           path: dist

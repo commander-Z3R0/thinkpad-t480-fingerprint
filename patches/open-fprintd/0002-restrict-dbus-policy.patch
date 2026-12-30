@@ -4,10 +4,10 @@ Description: Restrict driver-side D-Bus methods to root
 Forwarded: no
 
 diff --git a/dbus_service/net.reactivated.Fprint.conf b/dbus_service/net.reactivated.Fprint.conf
-index 4832ef2..8496dd6 100644
+index 4832ef2..d1d15ee 100644
 --- a/dbus_service/net.reactivated.Fprint.conf
 +++ b/dbus_service/net.reactivated.Fprint.conf
-@@ -2,12 +2,18 @@
+@@ -2,12 +2,22 @@
  <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
                  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
  <busconfig>
@@ -17,10 +17,14 @@ index 4832ef2..8496dd6 100644
 +        <allow send_destination="net.reactivated.Fprint"/>
 +        <!-- Driver-side and debug calls. Without these rules any local process
 +             could register a fake sensor and approve PAM authentication. -->
-+        <deny send_destination="net.reactivated.Fprint" send_member="RegisterDevice"/>
-+        <deny send_destination="net.reactivated.Fprint" send_member="RunCmd"/>
-+        <deny send_destination="net.reactivated.Fprint" send_member="Suspend"/>
-+        <deny send_destination="net.reactivated.Fprint" send_member="Resume"/>
++        <deny send_destination="net.reactivated.Fprint"
++              send_interface="net.reactivated.Fprint.Manager" send_member="RegisterDevice"/>
++        <deny send_destination="net.reactivated.Fprint"
++              send_interface="net.reactivated.Fprint.Device" send_member="RunCmd"/>
++        <deny send_destination="net.reactivated.Fprint"
++              send_interface="net.reactivated.Fprint.Manager" send_member="Suspend"/>
++        <deny send_destination="net.reactivated.Fprint"
++              send_interface="net.reactivated.Fprint.Manager" send_member="Resume"/>
      </policy>
  
 -    <policy context="default">

@@ -40,17 +40,25 @@ cp "$ROOT/packaging/debian/t480-fingerprint.python3-validity.service" \
 (cd "$SRC/python-validity" &&
     PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider)
 
-# Take the client tools and the PAM module from the distribution's packages.
+# Tests for the authorisation patch.
+(cd "$SRC/open-fprintd" &&
+    PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider \
+        "$ROOT/tests/test_open_fprintd_auth.py")
+
+# Take the client tools, the PAM module and the polkit actions from the
+# distribution's packages.
 # The daemon and the pam-auth-update profile are left out on purpose.
 (cd "$WORK" && apt-get download fprintd libpam-fprintd)
 dpkg-deb -x "$WORK"/fprintd_*.deb "$WORK/orig"
 dpkg-deb -x "$WORK"/libpam-fprintd_*.deb "$WORK/orig"
 (cd "$WORK/orig" &&
     find . \( -path './usr/bin/fprintd-*' -o -path './usr/share/man/*' \
-        -o -path './usr/share/locale/*' -o -name pam_fprintd.so \) \
+        -o -path './usr/share/locale/*' -o -path './usr/share/polkit-1/*' -o -name pam_fprintd.so \) \
         ! -type d -print0 |
     xargs -0 cp -a --parents -t "$SRC/prebuilt")
-find "$SRC/prebuilt" -name pam_fprintd.so | grep -q . # Fail if it is missing.
+# Fail if anything security relevant is missing.
+find "$SRC/prebuilt" -name pam_fprintd.so | grep -q .
+grep -rq 'net.reactivated.fprint.device.enroll' "$SRC/prebuilt/usr/share/polkit-1/actions"
 install -Dm644 "$WORK/orig/usr/share/doc/fprintd/copyright" \
     "$SRC/prebuilt/usr/share/doc/t480-fingerprint/fprintd.copyright"
 

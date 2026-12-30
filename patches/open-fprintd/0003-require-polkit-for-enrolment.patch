@@ -1,0 +1,157 @@
+Description: Require polkit authorization to enroll or delete fingers
+ Upstream lets any local process enroll a new finger for its user without a
+ password. Use the same polkit action as fprintd, and deny on any error.
+Forwarded: no
+
+diff --git a/openfprintd/device.py b/openfprintd/device.py
+index f79eeaa..fe602f8 100644
+--- a/openfprintd/device.py
++++ b/openfprintd/device.py
+@@ -8,6 +8,12 @@ from gi.repository import GLib
+ 
+ INTERFACE_NAME = 'net.reactivated.Fprint.Device'
+ 
++# Same action that fprintd uses to protect enrolling and deleting fingers.
++POLKIT_ACTION_ENROLL = 'net.reactivated.fprint.device.enroll'
++POLKIT_ALLOW_USER_INTERACTION = 1
++# Leave time for the user to type a password.
++POLKIT_TIMEOUT = 120
++
+ class AlreadyInUse(dbus.DBusException):
+     _dbus_error_name = 'net.reactivated.Fprint.Error.AlreadyInUse'
+ 
+@@ -48,6 +54,50 @@ class Device(dbus.service.Object):
+         self.suspended = False
+         self.callbacks = []
+ 
++    def authorize_enroll(self, sender, action, callback, errback):
++        """Run action() and report its result only if polkit authorizes sender.
++
++        Every failure, including polkit being unavailable, denies the request.
++        """
++        def run():
++            try:
++                action()
++            except Exception as e:
++                errback(e)
++            else:
++                callback()
++
++        def on_reply(result):
++            if result[0]:
++                run()
++            else:
++                errback(PermissionDenied())
++
++        def on_error(e):
++            logging.warning('polkit authorization failed: %s', e)
++            errback(PermissionDenied())
++
++        if self.bus.get_unix_user(sender) == 0:
++            run()
++            return
++
++        try:
++            authority = self.bus.get_object('org.freedesktop.PolicyKit1',
++                                            '/org/freedesktop/PolicyKit1/Authority',
++                                            introspect=False)
++            subject = ('system-bus-name',
++                       dbus.Dictionary({'name': dbus.String(sender, variant_level=1)},
++                                       signature='sv'))
++            authority.CheckAuthorization(
++                subject, POLKIT_ACTION_ENROLL, dbus.Dictionary({}, signature='ss'),
++                dbus.UInt32(POLKIT_ALLOW_USER_INTERACTION), '',
++                dbus_interface='org.freedesktop.PolicyKit1.Authority',
++                signature='(sa{sv})sa{ss}us',
++                timeout=POLKIT_TIMEOUT,
++                reply_handler=on_reply, error_handler=on_error)
++        except dbus.DBusException as e:
++            on_error(e)
++
+     def proxy_call(self, cb):
+         if self.suspended or self.target is None:
+             logging.debug('The service is suspended / offline, delay the call')
+@@ -136,8 +186,9 @@ class Device(dbus.service.Object):
+                          in_signature='s', 
+                          out_signature='',
+                          connection_keyword='connection',
+-                         sender_keyword='sender')
+-    def DeleteEnrolledFingers(self, username, sender, connection):
++                         sender_keyword='sender',
++                         async_callbacks=('callback', 'errback'))
++    def DeleteEnrolledFingers(self, username, sender, connection, callback, errback):
+         logging.debug('DeleteEnrolledFingers: %s' % username)
+ 
+         uid = self.bus.get_unix_user(sender)
+@@ -147,20 +198,30 @@ class Device(dbus.service.Object):
+         elif username != pw.pw_name and uid != 0:
+             raise PermissionDenied()
+ 
+-        return self.target.DeleteEnrolledFingers(username, signature='s')
++        self.authorize_enroll(
++            sender,
++            lambda: self.target.DeleteEnrolledFingers(username, signature='s'),
++            callback, errback)
+ 
+     @dbus.service.method(dbus_interface=INTERFACE_NAME,
+                          in_signature='', 
+                          out_signature='',
+                          connection_keyword='connection',
+-                         sender_keyword='sender')
+-    def DeleteEnrolledFingers2(self, sender, connection):
++                         sender_keyword='sender',
++                         async_callbacks=('callback', 'errback'))
++    def DeleteEnrolledFingers2(self, sender, connection, callback, errback):
+         logging.debug('DeleteEnrolledFingers2')
+ 
+         if self.owner_watcher is None or self.claim_sender != sender:
+             raise ClaimDevice()
+ 
+-        return self.target.DeleteEnrolledFingers(self.claimed_by, signature='s')
++        def delete():
++            # The claim may have been lost while waiting for the password.
++            if self.owner_watcher is None or self.claim_sender != sender:
++                raise ClaimDevice()
++            self.target.DeleteEnrolledFingers(self.claimed_by, signature='s')
++
++        self.authorize_enroll(sender, delete, callback, errback)
+ 
+     # ------------------ Claim/Release --------------------------
+ 
+@@ -263,18 +324,29 @@ class Device(dbus.service.Object):
+                          in_signature='s', 
+                          out_signature='',
+                          connection_keyword='connection',
+-                         sender_keyword='sender')
+-    def EnrollStart(self, finger_name, sender, connection):
++                         sender_keyword='sender',
++                         async_callbacks=('callback', 'errback'))
++    def EnrollStart(self, finger_name, sender, connection, callback, errback):
+         logging.debug('EnrollStart')
+ 
+         if self.owner_watcher is None or self.claim_sender != sender:
+             raise ClaimDevice()
+ 
+-        self.busy = True
+-        logging.debug('Actually calling target...')
+-        rc = self.target.EnrollStart(self.claimed_by, finger_name, signature='ss')
+-        logging.debug('...rc=%s' % repr(rc))
+-        return rc
++        def enroll():
++            # The state may have changed while waiting for the password.
++            if self.owner_watcher is None or self.claim_sender != sender:
++                raise ClaimDevice()
++            if self.busy:
++                raise AlreadyInUse()
++
++            self.busy = True
++            try:
++                self.target.EnrollStart(self.claimed_by, finger_name, signature='ss')
++            except Exception:
++                self.busy = False
++                raise
++
++        self.authorize_enroll(sender, enroll, callback, errback)
+ 
+ 
+     @dbus.service.method(dbus_interface=INTERFACE_NAME,

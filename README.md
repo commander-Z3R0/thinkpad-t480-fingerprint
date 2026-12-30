@@ -37,7 +37,9 @@ installation replaces the stock `fprintd` and `libpam-fprintd` if present,
 downloads the sensor firmware from Lenovo (checked against a SHA-512 hash) and
 starts the services.
 
-Enroll and test a finger, without `sudo`:
+Enroll and test a finger. Enrolling asks for your password, as the stock
+`fprintd` does. Without a graphical session, for example over SSH, use
+`sudo fprintd-enroll "$USER"` instead:
 
 ```bash
 fprintd-enroll
@@ -47,14 +49,17 @@ fprintd-verify
 ## Enable it in PAM (optional, manual)
 
 Do this only after `fprintd-verify` reports `verify-match`, and keep a root
-shell open while testing. For `sudo`, add this line to `/etc/pam.d/sudo` above
-`@include common-auth`:
+shell open while testing. The safest use is unlocking the screen. Add this line
+above `@include common-auth` in the `/etc/pam.d` file of your screen locker:
 
 ```
 auth sufficient pam_fprintd.so max-tries=1 timeout=10
 ```
 
 Use `sufficient`, never `required`, so that the password keeps working.
+
+Adding the line to `/etc/pam.d/sudo` is not recommended: a finger touch could
+approve a command you did not expect (CVE-2024-37408).
 
 ## Remove
 
@@ -117,12 +122,18 @@ in `patches/` are applied on top:
   requests #24 and #30.
 - Driver-side D-Bus methods restricted to root. Upstream lets any local process
   register itself as the sensor, which would let it approve a PAM login.
+- Enrolling and deleting fingers requires polkit authorization, as in the stock
+  `fprintd`. Upstream allows both without a password.
 
 ## Security
 
 The driver is reverse-engineered, experimental software, and its authors warn
 that it lacks proper authorisation checks. Treat the fingerprint as a
 convenience and keep a strong password and disk encryption.
+
+The package requires `libdbus-1-3` 1.16.6 or later, which fixes CVE-2026-143951.
+It bundles `pam_fprintd.so` and the `fprintd-*` tools, so publish a new release
+whenever Debian updates its `fprintd` source package.
 
 ## Licences
 
