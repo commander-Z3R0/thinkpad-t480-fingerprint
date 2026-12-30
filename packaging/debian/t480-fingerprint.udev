@@ -1,0 +1,17 @@
+# Start the driver when a supported sensor appears. The sensor drops off the
+# bus and comes back whenever it reboots.
+SUBSYSTEM!="usb", GOTO="python_validity_end"
+ENV{DEVTYPE}!="usb_device", GOTO="python_validity_end"
+ACTION!="add|change", GOTO="python_validity_end"
+
+ATTR{idVendor}=="06cb", ATTR{idProduct}=="009a", GOTO="python_validity_match"
+ATTR{idVendor}=="06cb", ATTR{idProduct}=="009d", GOTO="python_validity_match"
+ATTR{idVendor}=="138a", ATTR{idProduct}=="0090", GOTO="python_validity_match"
+ATTR{idVendor}=="138a", ATTR{idProduct}=="0097", GOTO="python_validity_match"
+ATTR{idVendor}=="138a", ATTR{idProduct}=="009d", GOTO="python_validity_match"
+GOTO="python_validity_end"
+
+LABEL="python_validity_match"
+ATTR{power/control}="auto", RUN+="/usr/bin/systemctl --no-block start python3-validity.service"
+
+LABEL="python_validity_end"

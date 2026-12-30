@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+if [ "$1" = "configure" ]; then
+    # A failed download must not leave the package half configured.
+    if ! ls /var/lib/python-validity/*.xpfwext >/dev/null 2>&1; then
+        if ! timeout 600 validity-sensors-firmware; then
+            echo "t480-fingerprint: the sensor firmware was not installed. Run:" >&2
+            echo "  sudo validity-sensors-firmware && sudo systemctl start python3-validity" >&2
+        fi
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl --no-block start python3-validity.service || true
+    fi
+fi

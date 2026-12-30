@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --with python3 --buildsystem=none
+
+# The fprintd binaries come from the distribution, already stripped.
+override_dh_auto_install:
+	mkdir -p debian/t480-fingerprint
+	cp -a prebuilt/. debian/t480-fingerprint/
+
+override_dh_dwz override_dh_strip:
+
+override_dh_installsystemd:
+	dh_installsystemd --name=open-fprintd
+	dh_installsystemd --name=python3-validity

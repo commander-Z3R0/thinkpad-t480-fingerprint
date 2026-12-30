@@ -1,0 +1,30 @@
+Source: t480-fingerprint
+Section: admin
+Priority: optional
+Maintainer: ThinkPad T480 fingerprint packages <commander.z3r0@cz3r0.org>
+Build-Depends: debhelper-compat (= 13), dh-python, python3
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: t480-fingerprint
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${python3:Depends}, ${misc:Depends},
+ dbus,
+ innoextract,
+ python3-cryptography,
+ python3-dbus,
+ python3-gi,
+ python3-usb,
+ python3-yaml
+Provides: fprintd, libpam-fprintd
+Conflicts: fprintd, libpam-fprintd, fprintd-clients, open-fprintd, python3-validity
+Replaces: fprintd, libpam-fprintd, fprintd-clients, open-fprintd, python3-validity
+Description: Fingerprint reader support for the ThinkPad T480 (06cb:009a)
+ Complete replacement for fprintd that supports the Synaptics Metallica MIS
+ sensor. Contains the sensor driver, the D-Bus service, the fprintd command
+ line tools and the pam_fprintd module.
+ .
+ The PAM configuration is never modified. Removing the package also removes
+ its data, and is refused while /etc/pam.d still refers to pam_fprintd.
+ .
+ The proprietary sensor firmware is downloaded from Lenovo on installation.

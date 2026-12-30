@@ -1,0 +1,44 @@
+Description: Keep the sensor firmware in /var/lib instead of /run
+ /run is cleared on every boot, and the firmware helper failed when the
+ directory did not exist yet.
+Forwarded: no
+
+diff --git a/bin/validity-sensors-firmware b/bin/validity-sensors-firmware
+index c9d357b..4d9431c 100755
+--- a/bin/validity-sensors-firmware
++++ b/bin/validity-sensors-firmware
+@@ -29,7 +29,7 @@ import urllib.request
+ 
+ from usb import core as usb_core
+ 
+-from validitysensor.init_data_dir import PYTHON_VALIDITY_DATA_DIR
++from validitysensor.init_data_dir import PYTHON_VALIDITY_DATA_DIR, init_data_dir
+ from validitysensor.firmware_tables import FIRMWARE_NAMES, FIRMWARE_URIS
+ from validitysensor.usb import SupportedDevices
+ 
+@@ -97,6 +97,9 @@ if __name__ == "__main__":
+         print('Impossible to run innoextract: {}'.format(e))
+         sys.exit(1)
+ 
++    # The driver may never have run, so the target directory may not exist yet.
++    init_data_dir()
++
+     with tempfile.TemporaryDirectory() as fwdir:
+         fwpath = download_and_extract_fw(dev_type, fwdir, fwuri=args.driver_uri)
+         shutil.copy(fwpath, PYTHON_VALIDITY_DATA_DIR)
+diff --git a/validitysensor/init_data_dir.py b/validitysensor/init_data_dir.py
+index 2f38872..93a80c4 100644
+--- a/validitysensor/init_data_dir.py
++++ b/validitysensor/init_data_dir.py
+@@ -1,8 +1,7 @@
+ import os
+ 
+-PYTHON_VALIDITY_DATA_DIR = '/var/run/python-validity/'
++PYTHON_VALIDITY_DATA_DIR = '/var/lib/python-validity/'
+ 
+-def init_data_dir():
+-    if not os.path.isdir(PYTHON_VALIDITY_DATA_DIR):
+-        os.mkdir(PYTHON_VALIDITY_DATA_DIR)
+ 
++def init_data_dir():
++    os.makedirs(PYTHON_VALIDITY_DATA_DIR, mode=0o700, exist_ok=True)

@@ -1,0 +1,65 @@
+Description: Handle suspend/resume through logind and drop debug logging
+ Based on upstream pull requests #24 (fcatuhe) and #30 (alhasapi). Replaces the
+ separate suspend and resume units. Also uses GLib.MainLoop directly.
+Origin: https://github.com/uunicorn/open-fprintd/pull/30
+Forwarded: not-needed
+
+diff --git a/dbus_service/net.reactivated.Fprint.service b/dbus_service/net.reactivated.Fprint.service
+index 95c2aad..4b12cb9 100644
+--- a/dbus_service/net.reactivated.Fprint.service
++++ b/dbus_service/net.reactivated.Fprint.service
+@@ -1,6 +1,6 @@
+ [D-BUS Service]
+ Name=net.reactivated.Fprint
+-Exec=/usr/lib/open-fprintd/open-fprintd --debug
++Exec=/usr/lib/open-fprintd/open-fprintd
+ User=root
+ SystemdService=open-fprintd.service
+ 
+diff --git a/dbus_service/open-fprintd b/dbus_service/open-fprintd
+index 7a576af..60c461a 100755
+--- a/dbus_service/open-fprintd
++++ b/dbus_service/open-fprintd
+@@ -4,7 +4,7 @@ import dbus
+ import dbus.mainloop.glib
+ import dbus.service
+ dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+-from gi.repository import GObject
++from gi.repository import GLib
+ import logging
+ import argparse
+ 
+@@ -22,5 +22,5 @@ if __name__ == '__main__':
+     bus_name = dbus.service.BusName('net.reactivated.Fprint', dbus.SystemBus())
+     server = Manager(bus_name)
+ 
+-    GObject.MainLoop().run()
++    GLib.MainLoop().run()
+ 
+diff --git a/openfprintd/manager.py b/openfprintd/manager.py
+index bc82ee7..da3db33 100644
+--- a/openfprintd/manager.py
++++ b/openfprintd/manager.py
+@@ -13,6 +13,22 @@ class Manager(dbus.service.Object):
+         dbus.service.Object.__init__(self, bus_name, '/net/reactivated/Fprint/Manager')
+         self.bus_name = bus_name
+         self.devices = {}
++        # Subscribe by name so that start-up does not depend on logind running.
++        bus_name.get_bus().add_signal_receiver(self._on_prepare_for_sleep,
++                                               signal_name='PrepareForSleep',
++                                               dbus_interface='org.freedesktop.login1.Manager',
++                                               bus_name='org.freedesktop.login1',
++                                               path='/org/freedesktop/login1')
++
++    def _on_prepare_for_sleep(self, sleeping):
++        for dev in self.devices.values():
++            try:
++                if sleeping:
++                    dev.Suspend()
++                else:
++                    dev.Resume()
++            except dbus.DBusException as e:
++                logging.warning('Sleep handling failed: %s', e)
+ 
+     @dbus.service.method(dbus_interface=INTERFACE_NAME,
+                          in_signature='', 

@@ -1,0 +1,32 @@
+Description: Restrict driver-side D-Bus methods to root
+ Upstream lets every local user call RegisterDevice, so an unprivileged process
+ can pose as the sensor and make pam_fprintd accept any login.
+Forwarded: no
+
+diff --git a/dbus_service/net.reactivated.Fprint.conf b/dbus_service/net.reactivated.Fprint.conf
+index 4832ef2..8496dd6 100644
+--- a/dbus_service/net.reactivated.Fprint.conf
++++ b/dbus_service/net.reactivated.Fprint.conf
+@@ -2,12 +2,18 @@
+ <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
+                 "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+ <busconfig>
+-    <policy user="root">
+-        <allow own="net.reactivated.Fprint"/>
++    <policy context="default">
++        <allow send_destination="net.reactivated.Fprint"/>
++        <!-- Driver-side and debug calls. Without these rules any local process
++             could register a fake sensor and approve PAM authentication. -->
++        <deny send_destination="net.reactivated.Fprint" send_member="RegisterDevice"/>
++        <deny send_destination="net.reactivated.Fprint" send_member="RunCmd"/>
++        <deny send_destination="net.reactivated.Fprint" send_member="Suspend"/>
++        <deny send_destination="net.reactivated.Fprint" send_member="Resume"/>
+     </policy>
+ 
+-    <policy context="default">
++    <policy user="root">
++        <allow own="net.reactivated.Fprint"/>
+         <allow send_destination="net.reactivated.Fprint"/>
+-        <allow send_interface="net.reactivated.Fprint"/>
+     </policy>
+ </busconfig>

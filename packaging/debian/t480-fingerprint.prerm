@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+# Removing the PAM module while it is still referenced could break sudo and
+# login, so stop before anything is changed.
+if [ "$1" = "remove" ]; then
+    files=$(grep -rlsE '^[^#]*pam_fprintd' /etc/pam.d || true)
+    if [ -n "$files" ]; then
+        echo "t480-fingerprint: remove the pam_fprintd lines from these files first:" >&2
+        echo "$files" >&2
+        exit 1
+    fi
+fi
+
+#DEBHELPER#

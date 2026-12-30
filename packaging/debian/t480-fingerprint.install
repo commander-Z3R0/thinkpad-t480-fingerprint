@@ -1,0 +1,10 @@
+open-fprintd/openfprintd/*.py usr/lib/python3/dist-packages/openfprintd
+open-fprintd/dbus_service/open-fprintd usr/lib/open-fprintd
+open-fprintd/dbus_service/net.reactivated.Fprint.service usr/share/dbus-1/system-services
+open-fprintd/dbus_service/net.reactivated.Fprint.conf usr/share/dbus-1/system.d
+python-validity/validitysensor/*.py usr/lib/python3/dist-packages/validitysensor
+python-validity/bin/validity-led-dance usr/bin
+python-validity/bin/validity-sensors-firmware usr/bin
+python-validity/dbus_service/dbus-service usr/lib/python-validity
+python-validity/dbus_service/io.github.uunicorn.Fprint.conf usr/share/dbus-1/system.d
+python-validity/scripts/*.py usr/share/python-validity/playground

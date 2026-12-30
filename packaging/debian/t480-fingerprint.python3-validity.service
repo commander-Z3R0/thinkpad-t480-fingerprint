@@ -1,0 +1,19 @@
+[Unit]
+Description=Validity/Synaptics fingerprint sensor driver
+After=open-fprintd.service
+# Do nothing until validity-sensors-firmware has fetched the firmware.
+ConditionPathExistsGlob=/var/lib/python-validity/*.xpfwext
+# The sensor legitimately reboots a few times during its first set-up.
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/python-validity/dbus-service
+Restart=on-failure
+RestartSec=5
+StateDirectory=python-validity
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target
