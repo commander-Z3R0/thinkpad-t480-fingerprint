@@ -128,3 +128,4 @@ The packaging and scripts are under the MIT licence (see `LICENSE`). Patches
 follow the licence of the project they modify: MIT for python-validity (its
 firmware helper is GPL-3+) and GPL-2+ for open-fprintd.
 # thinkpad-t480-fingerprint
+# thinkpad-t480-fingerprint
